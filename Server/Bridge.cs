@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using AVcontrol;
-using NetDriver.AE;
+using NetDriver.AD;
 using Nothing.Cryptography;
 using Nothing.Message;
 
@@ -20,7 +20,7 @@ namespace Nothing.Server
         private readonly Task CtT;
         private Task TtC;               // инициализируем с задержкой
         private readonly CancellationTokenSource _cts = new();
-        private readonly DisconnectEvent _disconnectEvent;
+        private readonly DisconnectLink _disconnectEvent;
         private readonly Socket _socket;
 
         private readonly SymCryptoDevice _myCrypto = new();
@@ -28,15 +28,15 @@ namespace Nothing.Server
         private readonly X25519_Device _cryptoDevice;
 
         #pragma warning disable CS8618
-        public Bridge(Socket socket, DisconnectEvent disconnectEventForListener)
+        public Bridge(Socket socket, DisconnectLink disconnectEventForListener)
         {
             _listener = new(
-                socket, 
+                socket,
                 disconnectEventForListener,
                 AcceptTarget,
                 FirstEncryptInitalizeStep,
                 SecondEncryptInitalizeStep);
-            
+
             _cryptoDevice = new();
 
             _disconnectEvent = disconnectEventForListener;
@@ -48,7 +48,7 @@ namespace Nothing.Server
 
         public async Task AcceptTarget(byte[] target)
         {
-            if (target.Length != 6) 
+            if (target.Length != 6)
                 throw new Exception("не подходящий формат адреса");
 
             UInt16 port = FromBinary.LittleEndian<UInt16>(target.AsSpan(0, 2));
@@ -70,7 +70,7 @@ namespace Nothing.Server
 
         public async ValueTask DisposeAsync()
         {
-            await _listener.SendResultData(Cat.Pack(new Cat([], Cat.Type.Disconnect)));
+            await _listener.SendResultData(Box.Pack(new Box([], Box.Type.Disconnect)));
             _cts.Cancel();
 
             await Task.WhenAll(CtT, TtC);
@@ -86,7 +86,7 @@ namespace Nothing.Server
                 {
                     try{
                     // скорее всего именно суды мы вставим расшифровку, если конечно не будем (а точнее пока не) сувать ее в подкопотню нетдрайвера
-                        await _sender.Request(_myCrypto.Decript(message));
+                        await _sender.Request(message);
                     }
                     catch (Exception e)
                     {
@@ -106,7 +106,7 @@ namespace Nothing.Server
                     try
                     {
                         // аналогично с шифрованием и здесь
-                        await _listener.SendResultData(Cat.Pack(new Cat(_myCrypto.Encrypt(message), Cat.Type.Meat)));
+                        await _listener.SendResultData(Box.Pack(new Box(message, Box.Type.Meat)));
                     }
                     catch (Exception e)
                     {

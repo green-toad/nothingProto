@@ -4,7 +4,7 @@ using AVcontrol;
 
 namespace Nothing.Message
 {
-    public class Cat(byte[] content, Cat.Type type)
+    public class Box(byte[] content, Box.Type type)
     {
         public readonly byte[] content = content;
         public readonly Type type = type;
@@ -18,7 +18,7 @@ namespace Nothing.Message
             Target = 1,
         }
 
-        public static byte[] Pack(Cat cat)
+        public static byte[] Pack(Box cat)
         {
             ArgumentNullException.ThrowIfNull(cat);
 
@@ -33,7 +33,7 @@ namespace Nothing.Message
 
             return result;
         }
-        public static Cat Unpack(byte[] data)
+        public static Box Unpack(byte[] data)
         {
             ArgumentNullException.ThrowIfNull(data);
 
@@ -50,7 +50,7 @@ namespace Nothing.Message
             if (contentLength > 0)
                 Array.Copy(data, 5, content, 0, contentLength);
 
-            return new Cat(content, type);
+            return new Box(content, type);
         }
     }
 }

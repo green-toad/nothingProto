@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using AVcontrol;
-using NetDriver.AE;
+using NetDriver.AD;
 using Nothing.Cryptography;
 using Nothing.Message;
 
@@ -19,7 +19,7 @@ namespace Nothing.Client
 
         private readonly Socket _socket;
 
-        private readonly DisconnectEvent _disconnect;
+        private readonly DisconnectLink _disconnect;
 
         private readonly X25519_Device _cryptoDevice;
 
@@ -28,7 +28,7 @@ namespace Nothing.Client
 
         private readonly SymCryptoDevice _myCrypto = new();
 
-        public Bridge(Socket socket, TcpClient client, DisconnectEvent disconnect)
+        public Bridge(Socket socket, TcpClient client, DisconnectLink disconnect)
         {
             _socket = socket;
 
@@ -52,10 +52,10 @@ namespace Nothing.Client
             Console.Write("создан мост\n");
 
             var otherKey = await _sender.SendWithAnswer(
-                Cat.Pack(
-                    new Cat(
+                Box.Pack(
+                    new Box(
                         _cryptoDevice.GetPublicKey(),
-                        Cat.Type.FirstConfigurationKey
+                        Box.Type.FirstConfigurationKey
                     )
                 )
             );
@@ -66,10 +66,10 @@ namespace Nothing.Client
 
 
             if ((await _sender.SendWithAnswer(
-                Cat.Pack(
-                    new Cat(
+                Box.Pack(
+                    new Box(
                         _cryptoDevice.EncryptData(_myCrypto.exportKey()),
-                        Cat.Type.SecondConfigurationKey
+                        Box.Type.SecondConfigurationKey
                     )
                 )
             )) == null)
@@ -83,7 +83,7 @@ namespace Nothing.Client
 
         public async ValueTask DisposeAsync()
         {
-            await _sender.SendToServer(Cat.Pack(new Cat([], Cat.Type.Disconnect)));
+            await _sender.SendToServer(Box.Pack(new Box([], Box.Type.Disconnect)));
             _cts.Cancel();
 
             await Task.WhenAll([CtT, TtC]);
@@ -104,7 +104,7 @@ namespace Nothing.Client
             Buffer.BlockCopy(ipBytes, 0, cat, 2, 4);
             Console.Write("отправлен таргет\n");
             Console.Write($"{_sender}\n");
-            await _sender.SendToServer(Cat.Pack(new Cat(cat, Cat.Type.Target)));
+            await _sender.SendToServer(Box.Pack(new Box(cat, Box.Type.Target)));
         }
 
         private async Task FromClientToServer()
@@ -112,7 +112,7 @@ namespace Nothing.Client
             try{
                 await foreach(var content in _parser.OutputFromSocks.Reader.ReadAllAsync(_cts.Token))
                 {// аналогично, шифрование можно расположить именно здесь
-                    await _sender.SendToServer(Cat.Pack(new Cat(_myCrypto.Encrypt(content), Cat.Type.Meat)));
+                    await _sender.SendToServer(Box.Pack(new Box(content, Box.Type.Meat)));
                 }
             }catch(TaskCanceledException){}
             catch(OperationCanceledException){}
@@ -123,7 +123,7 @@ namespace Nothing.Client
             try{
                 await foreach(var content in _sender.OutFromServer.Reader.ReadAllAsync(_cts.Token))
                 {// аналогично, шифрование можно расположить именно здесь
-                    await _parser.Reading(_myCrypto.Decript(content));
+                    await _parser.Reading(content);
                 }
             }catch(TaskCanceledException){}
             catch(OperationCanceledException){}
