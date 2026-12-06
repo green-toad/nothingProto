@@ -1,88 +1,44 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
-using System.Threading.Channels;
 using System.Threading.Tasks;
-
-
+using Nothing.Common;
 
 namespace Nothing.Server
 {
-    public class Server : IAsyncDisposable
+    public class Server : PresenterBase
     {
-        private readonly ConcurrentDictionary<Socket, Bridge> _connections = new();
-        private readonly Channel<Socket> _deathQueue = Channel.CreateUnbounded<Socket>();
-        private readonly CancellationTokenSource _cts = new();
-        private readonly Socket _socket;
-        private readonly Task _accepter;
-        private readonly Task _killer;
+        private readonly Socket _listener;
 
         public Server()
         {
-            _socket = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-            _socket.Bind(new IPEndPoint(IPAddress.Any, 22233));
-            _socket.Listen();
-            _accepter = Task.Run(AcceptingNewConnections);
-            _killer = Task.Run(KillerTask);
+            _listener = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            _listener.Bind(new IPEndPoint(IPAddress.Any, ProtocolConstants.TunnelPort));
+            _listener.Listen();
+
+            Start();
         }
 
-        private async Task AcceptingNewConnections()
+        protected override async Task<ConnectionEntry> AcceptConnectionAsync(CancellationToken ct)
         {
-            while (!_cts.IsCancellationRequested)
+            var user = await _listener.AcceptAsync(ct);
+            try
             {
-                var newUser = await _socket.AcceptAsync(_cts.Token);
-
-                _connections.TryAdd(newUser, new Bridge(newUser, DisconnectSync));
+                var bridge = new Bridge(user, RequestDisconnect);
+                return new ConnectionEntry(user, bridge, [user]);
+            }
+            catch
+            {
+                user.Dispose();
+                throw;
             }
         }
 
-        private async Task KillerTask()
+        public override async ValueTask DisposeAsync()
         {
-            await foreach(var sock in _deathQueue.Reader.ReadAllAsync(_cts.Token))
-            {
-                try{
-                    if (_connections.TryRemove(sock, out var res))
-                    {
-                        Console.Write("kill connection\n");
-                        try{
-                            await res.DisposeAsync();
-                        }
-                        catch(TaskCanceledException)
-                        {}
-                        catch(Exception e){Console.Write(e + "\n");}
-                    }
-                }catch(Exception e){Console.Write(e + "\n");}
-            }
-        }
-
-        private void DisconnectSync(Socket socket)
-        {
-            Console.Write("вызвали смерть!");
-            _deathQueue.Writer.WriteAsync(socket); // оно считай синхронно, ибо канал не ограниченый
-        }
-
-
-        #pragma warning disable CA1816 // Методы Dispose должны вызывать SuppressFinalize (не, неа, не должны)
-        public async ValueTask DisposeAsync()
-        #pragma warning restore CA1816
-        {
-            _cts.Cancel();
-            foreach(var conn in _connections)
-            {
-                await conn.Value.DisposeAsync();
-                _connections.Remove(conn.Key, out _);
-            }
-            await _accepter;
-            await _killer;
-
-            _deathQueue.Writer.Complete();
-
-            _socket.Dispose();
-
-            _cts.Dispose();
+            await base.DisposeAsync();
+            _listener.Dispose();
         }
     }
 }

@@ -5,128 +5,66 @@ using System.Threading;
 using System.Threading.Tasks;
 using AVcontrol;
 using NetDriver.AD;
-using Nothing.Cryptography;
+using Nothing.Common;
 using Nothing.Message;
 
 namespace Nothing.Client
 {
-    internal class Bridge : IAsyncDisposable
+    internal sealed class Bridge : BridgeBase
     {
-        private readonly CancellationTokenSource _cts = new();
-
-        private readonly ServerSender _sender;
+        private readonly string _serverAddress;
         private readonly Socks5Parser _parser;
 
-        private readonly Socket _socket;
-
-        private readonly DisconnectLink _disconnect;
-
-        private readonly X25519_Device _cryptoDevice;
-
-        private Task CtT;           // увы, надо запускать только после инициализации ключей
-        private readonly Task TtC;
-
-        private readonly SymCryptoDevice _myCrypto = new();
-
-        public Bridge(Socket socket, TcpClient client, DisconnectLink disconnect)
+        public Bridge(Socket tunnelSocket, TcpClient local, string serverAddress, DisconnectLink disconnect)
+            : base(tunnelSocket, disconnect)
         {
-            _socket = socket;
-
-            _disconnect = disconnect;
-            _cryptoDevice = new();
-            _sender = new(disconnect, _socket);
-
-            _parser = new(client, AcceptTarget);
-            if (! _parser.Initalize().Result) disconnect(socket);
-            _parser.working.ContinueWith((Task tsk) => {disconnect(socket);});
-
-
-            TtC = Task.Run(FromServerToClient);
+            _serverAddress = serverAddress;
+            _parser = new Socks5Parser(local, SendTargetAsync);
+            AttachEndpoint(_parser);
         }
 
-        public async Task Iitalize(string adress) // необходимо вызвать при создании
-        {
+        protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
+            => new ServerSender(socket, disconnect);
 
-            // _socket.Connect(new IPEndPoint(IPAddress.Parse("127.0.0.1"), 22233)); // тесты
-            _socket.Connect(new IPEndPoint(IPAddress.Parse(adress), 22233)); // прод
+        protected override async Task OnInitializeAsync(CancellationToken ct)
+        {
+            await TunnelSocket.ConnectAsync(
+                new IPEndPoint(IPAddress.Parse(_serverAddress), ProtocolConstants.TunnelPort), ct);
             Console.Write("создан мост\n");
 
-            var otherKey = await _sender.SendWithAnswer(
-                Box.Pack(
-                    new Box(
-                        _cryptoDevice.GetPublicKey(),
-                        Box.Type.FirstConfigurationKey
-                    )
-                )
-            );
-            if (otherKey == null) _disconnect(_socket);
-            #pragma warning disable CS8604 // очевидно, я проверил
-            _cryptoDevice.ComputeSharedSecret(otherKey);
-            #pragma warning restore CS8604
+            await ExchangeKeysAsync();
 
+            await _parser.InitializeAsync(ct);
 
-            if ((await _sender.SendWithAnswer(
-                Box.Pack(
-                    new Box(
-                        _cryptoDevice.EncryptData(_myCrypto.exportKey()),
-                        Box.Type.SecondConfigurationKey
-                    )
-                )
-            )) == null)
-            {
-                _disconnect(_socket);
-            }
-
-
-            CtT = Task.Run(FromClientToServer);
+            StartPumps();
         }
 
-        public async ValueTask DisposeAsync()
+        private async Task ExchangeKeysAsync()
         {
-            await _sender.SendToServer(Box.Pack(new Box([], Box.Type.Disconnect)));
-            _cts.Cancel();
+            var serverPublicKey = await Link.SendRequest(
+                Box.Pack(new Box(Asym.GetPublicKey(), Box.Type.FirstConfigurationKey)));
+            if (serverPublicKey == null)
+                throw new InvalidOperationException("сервер не ответил на первый шаг обмена ключами");
 
-            await Task.WhenAll([CtT, TtC]);
+            Asym.ComputeSharedSecret(serverPublicKey);
 
-            try {await _sender.DisposeAsync();} catch{}
-            try {await _parser.DisposeAsync();} catch{}
-
-            _cts.Dispose();
+            var ack = await Link.SendRequest(
+                Box.Pack(new Box(Asym.EncryptData(Sym.exportKey()), Box.Type.SecondConfigurationKey)));
+            if (ack == null)
+                throw new InvalidOperationException("сервер не ответил на второй шаг обмена ключами");
         }
 
-        private async Task AcceptTarget(IPEndPoint target)
+        private async Task SendTargetAsync(IPEndPoint target)
         {
-            byte[] cat = new byte[6]; // достаточно для порта (2) + IP (4)
-            byte[] portBytes = ToBinary.LittleEndian<UInt16>((UInt16)target.Port);
-            Buffer.BlockCopy(portBytes, 0, cat, 0, 2);
+            if (target.AddressFamily != AddressFamily.InterNetwork)
+                throw new NotSupportedException("протокол Target пока умеет только IPv4");
 
-            byte[] ipBytes = target.Address.GetAddressBytes();
-            Buffer.BlockCopy(ipBytes, 0, cat, 2, 4);
+            byte[] payload = new byte[6];
+            Buffer.BlockCopy(ToBinary.LittleEndian<UInt16>((UInt16)target.Port), 0, payload, 0, 2);
+            Buffer.BlockCopy(target.Address.GetAddressBytes(), 0, payload, 2, 4);
+
             Console.Write("отправлен таргет\n");
-            Console.Write($"{_sender}\n");
-            await _sender.SendToServer(Box.Pack(new Box(cat, Box.Type.Target)));
-        }
-
-        private async Task FromClientToServer()
-        {
-            try{
-                await foreach(var content in _parser.OutputFromSocks.Reader.ReadAllAsync(_cts.Token))
-                {// аналогично, шифрование можно расположить именно здесь
-                    await _sender.SendToServer(Box.Pack(new Box(content, Box.Type.Meat)));
-                }
-            }catch(TaskCanceledException){}
-            catch(OperationCanceledException){}
-        }
-
-        private async Task FromServerToClient()
-        {
-            try{
-                await foreach(var content in _sender.OutFromServer.Reader.ReadAllAsync(_cts.Token))
-                {// аналогично, шифрование можно расположить именно здесь
-                    await _parser.Reading(content);
-                }
-            }catch(TaskCanceledException){}
-            catch(OperationCanceledException){}
+            await Link.SendSingle(Box.Pack(new Box(payload, Box.Type.Target)));
         }
     }
 }

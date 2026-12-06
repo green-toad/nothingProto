@@ -2,79 +2,40 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
-using System.Threading.Channels;
 using System.Threading.Tasks;
-
-
+using Nothing.Common;
 
 namespace Nothing.Server
 {
-    internal class EndpointSender : IAsyncDisposable
+    internal sealed class EndpointSender : EndpointBase
     {
-        private readonly IPEndPoint _target;
-        private readonly NetworkStream _stream;
         private readonly TcpClient _client;
-        private readonly CancellationTokenSource _cts = new();
-        private readonly Task _recivingTask;
 
-        public Channel<byte[]> OutputStream = Channel.CreateUnbounded<byte[]>();
-
-        public EndpointSender(IPEndPoint target)
+        private EndpointSender(TcpClient client) : base(client.GetStream())
         {
-            _target = target;
-            _client = new();
-            _client.Connect(_target);
-            _stream = _client.GetStream();
-            _recivingTask = Task.Run(Reciving);
+            _client = client;
+            StartReading();
         }
 
-        public async ValueTask DisposeAsync()
+        public static async Task<EndpointSender> ConnectAsync(IPEndPoint target, CancellationToken ct)
         {
-            _cts.Cancel();
-            await _recivingTask;
-            await _stream.DisposeAsync();
-            OutputStream.Writer.Complete();
-            _client.Close();
-            _client.Dispose();
-            _cts.Dispose();
-        }
-
-        public async Task Request(byte[] content)
-        {
-            Console.Write("отправляем полученный контент\n");
-            await _stream.WriteAsync(content, _cts.Token);
-        }
-
-        private async Task Reciving()
-        {
-            byte[] readBuffer = new byte[8192];
-            while (!_cts.IsCancellationRequested)
+            var client = new TcpClient();
+            try
             {
-                try
-                {
-                    if (_stream == null)
-                    {
-                        await Task.Delay(100, _cts.Token);
-                        continue;
-                    }
-                    int bytesRead = await _stream.ReadAsync(readBuffer, 0, readBuffer.Length, _cts.Token);
-                    if (bytesRead == 0) break;
-
-                    byte[] chunk = new byte[bytesRead];
-                    Array.Copy(readBuffer, 0, chunk, 0, bytesRead);
-                    await OutputStream.Writer.WriteAsync(chunk, _cts.Token);
-                    Console.Write("вписали в очередь на отправку клиенту\n");
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Ошибка при пересылке: {ex.Message}");
-                    break;
-                }
+                await client.ConnectAsync(target, ct);
+                return new EndpointSender(client);
             }
+            catch
+            {
+                client.Dispose();
+                throw;
+            }
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            await base.DisposeAsync();
+            _client.Dispose();
         }
     }
 }
