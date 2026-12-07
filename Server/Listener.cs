@@ -7,7 +7,6 @@ using Nothing.Message;
 
 namespace Nothing.Server
 {
-    /// <summary>Сетевая сторона сервера: общается с клиентом, диспетчеризует служебные сообщения в колбэки моста.</summary>
     internal sealed class Listener : NetLinkBase
     {
         private readonly Func<byte[], Task> _acceptTarget;
@@ -17,9 +16,11 @@ namespace Nothing.Server
         public Listener(
             Socket socket,
             DisconnectLink disconnect,
+            Encrypt encrypt,
+            Decrypt decrypt,
             Func<byte[], Task> acceptTarget,
             Func<Guid, byte[], Task> stepOne,
-            Func<Guid, byte[], Task> stepTwo) : base(socket, disconnect)
+            Func<Guid, byte[], Task> stepTwo) : base(socket, encrypt, decrypt, disconnect)
         {
             _acceptTarget = acceptTarget;
             _stepOne = stepOne;
@@ -34,7 +35,5 @@ namespace Nothing.Server
             Box.Type.SecondConfigurationKey => _stepTwo(uid, message.content),
             _ => Task.CompletedTask
         };
-
-        // Собственных ресурсов сверх базовых нет — DisposeAsync базового класса достаточно.
     }
 }

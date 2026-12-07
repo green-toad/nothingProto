@@ -24,7 +24,7 @@ namespace Nothing.Client
         }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new ServerSender(socket, disconnect);
+            => new ServerSender(socket, Sym.Encrypt, Sym.Decript, disconnect);
 
         protected override async Task OnInitializeAsync(CancellationToken ct)
         {
@@ -35,7 +35,7 @@ namespace Nothing.Client
             await ExchangeKeysAsync();
 
             await _parser.InitializeAsync(ct);
-
+            Sym.SetReadyToEncrypt();
             StartPumps();
         }
 
@@ -49,7 +49,7 @@ namespace Nothing.Client
             Asym.ComputeSharedSecret(serverPublicKey);
 
             var ack = await Link.SendRequest(
-                Box.Pack(new Box(Asym.EncryptData(Sym.exportKey()), Box.Type.SecondConfigurationKey)));
+                Box.Pack(new Box(Asym.EncryptData(Sym.ExportKey()), Box.Type.SecondConfigurationKey)));
             if (ack == null)
                 throw new InvalidOperationException("сервер не ответил на второй шаг обмена ключами");
         }

@@ -14,7 +14,7 @@ namespace Nothing.Server
         public Bridge(Socket socket, DisconnectLink disconnect) : base(socket, disconnect) { }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new Listener(socket, disconnect, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep);
+            => new Listener(socket, disconnect, Sym.Encrypt, Sym.Decript, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep);
 
         protected override Task OnInitializeAsync(CancellationToken ct) => Task.CompletedTask;
 
@@ -37,6 +37,7 @@ namespace Nothing.Server
                 await sender.DisposeAsync();
                 throw;
             }
+            Sym.SetReadyToEncrypt();
             StartPumps();
         }
 
@@ -48,7 +49,7 @@ namespace Nothing.Server
 
         private async Task SecondEncryptInitalizeStep(Guid uid, byte[] secondData)
         {
-            Sym.importKey(Asym.DecryptData(secondData));
+            Sym.ImportKey(Asym.DecryptData(secondData));
             await Link.Answer(uid, [0, 0]);
         }
     }

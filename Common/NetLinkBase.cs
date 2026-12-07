@@ -25,11 +25,11 @@ namespace Nothing.Common
 
         public ChannelReader<byte[]> Output => _output.Reader;
 
-        protected NetLinkBase(Socket socket, DisconnectLink disconnect)
+        protected NetLinkBase(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect)
         {
             _socket = socket;
             _disconnect = disconnect;
-            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }); // сюды суюем шифрование и дешифровку, но, позже
+            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }, encrypt, decrypt); // сюды суюем шифрование и дешифровку, но, позже
         }
 
         public void Start()
