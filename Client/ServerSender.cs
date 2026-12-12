@@ -3,17 +3,18 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using NetDriver.AD;
 using Nothing.Common;
+using Nothing.Loger;
 using Nothing.Message;
 
 namespace Nothing.Client
 {
     internal sealed class ServerSender : NetLinkBase
     {
-        public ServerSender(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect) : base(socket, encrypt, decrypt, disconnect) { }
+        public ServerSender(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LogerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger) { }
 
         protected override Task HandleControlAsync(Guid uid, Box message)
         {
-            Console.Write($"клиент проигнорировал служебное сообщение {message.type}\n");
+            logger.Log(this, $"клиент проигнорировал служебное сообщение {message.type}");
             return Task.CompletedTask;
         }
     }

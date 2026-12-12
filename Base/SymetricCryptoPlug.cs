@@ -13,8 +13,6 @@ namespace Nothing.Cryptography
         internal DecryptLeftover _decryptLeftover = new();
         internal EncryptLeftover _encryptLeftover = new();
 
-
-
         public byte[] ExportKey() => _key.ExportAsBinary;
         public void ImportKey(byte[] key) => _key.ImportFromBinary(key);
         public void SetReadyToEncrypt() => _isKeySet = true;

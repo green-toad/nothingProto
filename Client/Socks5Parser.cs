@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Nothing.Common;
+using Nothing.Loger;
 
 namespace Nothing.Client
 {
@@ -11,8 +12,8 @@ namespace Nothing.Client
     {
         private readonly Func<IPEndPoint, Task> _onTarget;
 
-        public Socks5Parser(TcpClient client, Func<IPEndPoint, Task> onTarget)
-            : base(new NetworkStream(client.Client, ownsSocket: false))
+        public Socks5Parser(TcpClient client, Func<IPEndPoint, Task> onTarget, LogerDevice logger)
+            : base(new NetworkStream(client.Client, ownsSocket: false), logger)
         {
             _onTarget = onTarget;
         }

@@ -5,6 +5,7 @@ using System.Threading.Channels;
 using System.Threading.Tasks;
 using NetDriver.AD;
 using Nothing.Cryptography;
+using Nothing.Loger;
 using Nothing.Message;
 
 namespace Nothing.Common
@@ -28,14 +29,16 @@ namespace Nothing.Common
         protected X25519_Device Asym { get; } = new();
         protected SymCryptoDevice Sym { get; } = new();
         protected CancellationToken Token => _cts.Token;
+        protected readonly LogerDevice logger;
 
         protected NetLinkBase Link =>
             _link ?? throw new InvalidOperationException("Link ещё не создан (вызови InitializeAsync).");
 
-        protected BridgeBase(Socket tunnelSocket, DisconnectLink disconnect)
+        protected BridgeBase(Socket tunnelSocket, DisconnectLink disconnect, LogerDevice logger)
         {
             TunnelSocket = tunnelSocket;
             _disconnect = disconnect;
+            this.logger = logger;
         }
 
         protected abstract NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect);
@@ -98,7 +101,7 @@ namespace Nothing.Common
             {
                 if (!_closing)
                 {
-                    Console.Write(e + "\n");
+                    logger.Error(this, e);
                     RequestDisconnect();
                 }
             }

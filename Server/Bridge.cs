@@ -6,15 +6,16 @@ using System.Threading.Tasks;
 using AVcontrol;
 using NetDriver.AD;
 using Nothing.Common;
+using Nothing.Loger;
 
 namespace Nothing.Server
 {
     internal sealed class Bridge : BridgeBase
     {
-        public Bridge(Socket socket, DisconnectLink disconnect) : base(socket, disconnect) { }
+        public Bridge(Socket socket, DisconnectLink disconnect, LogerDevice logger) : base(socket, disconnect, logger) { }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new Listener(socket, disconnect, Sym.Encrypt, Sym.Decript, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep);
+            => new Listener(socket, disconnect, Sym.Encrypt, Sym.Decript, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep, logger);
 
         protected override Task OnInitializeAsync(CancellationToken ct) => Task.CompletedTask;
 
@@ -25,9 +26,9 @@ namespace Nothing.Server
 
             UInt16 port = FromBinary.LittleEndian<UInt16>(target.AsSpan(0, 2));
             IPAddress addr = new IPAddress(target.AsSpan(2, 4));
-            Console.Write($"настройка таргета -- {addr} : {port}\n");
+            logger.Log(this, $"настройка таргета -- {addr} : {port}\n");
 
-            var sender = await EndpointSender.ConnectAsync(new IPEndPoint(addr, port), Token);
+            var sender = await EndpointSender.ConnectAsync(new IPEndPoint(addr, port), Token, logger);
             try
             {
                 AttachEndpoint(sender);

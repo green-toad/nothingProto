@@ -3,15 +3,16 @@ using System.IO;
 
 namespace Nothing.Loger
 {
-    internal class LogerDevice(bool logActive = true, string bytesLogDirectory = null)
+    public class LogerDevice(bool logActive = true, string bytesLogDirectory = null)
     {
         private readonly bool _logActivate = logActive;
         private readonly string _bytesLogDirectory = bytesLogDirectory
             ?? Path.Combine(AppContext.BaseDirectory, "logs", "bytes");
 
-        public void Error(Object obj, Exception ex)
+        public void Error(Object obj, Exception ex, string? comment=null)
         {
-            Console.Write($"[{obj.GetType().FullName}]\n\n==> {ex} <==" + "\n");
+            if (comment == null) Console.Write($"[{obj.GetType().FullName}]\n\n==> {ex} <==" + "\n");
+            else Console.Write($"[{obj.GetType().FullName}]\n{comment}\n==> {ex}\n");
         }
 
         public void Log(object obj, string message)

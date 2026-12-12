@@ -4,6 +4,8 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using Nothing.Loger;
+using Org.BouncyCastle.Tls;
 
 namespace Nothing.Common
 {
@@ -15,6 +17,8 @@ namespace Nothing.Common
         private Task _accepter = Task.CompletedTask;
         private Task _killer = Task.CompletedTask;
         private int _disposed;
+
+        protected readonly LogerDevice logger = new(true, "./logs/");
 
         protected void Start()
         {
@@ -40,7 +44,7 @@ namespace Nothing.Common
                 catch (ObjectDisposedException) { break; }
                 catch (Exception e)
                 {
-                    Console.Write(e + "\n");
+                    logger.Error(this, e);
                     try { await Task.Delay(100, ct); } catch (OperationCanceledException) { break; }
                     continue;
                 }
@@ -58,7 +62,7 @@ namespace Nothing.Common
             }
             catch (Exception e)
             {
-                Console.Write("не удалось инициализировать соединение: " + e + "\n");
+                logger.Error(this, e, "не удалось инициализировать соединение:");
                 RequestDisconnect(entry.Key);
             }
         }
@@ -71,18 +75,18 @@ namespace Nothing.Common
                 {
                     if (_connections.TryRemove(key, out var entry))
                     {
-                        Console.Write("kill connection\n");
-                        await ReleaseAsync(entry);
+                        logger.Log(this, "соединение разорвано");
+                        await ReleaseAsync(entry, logger);
                     }
                 }
             }
             catch (OperationCanceledException) { }
         }
 
-        private static async Task ReleaseAsync(ConnectionEntry entry)
+        private static async Task ReleaseAsync(ConnectionEntry entry, LogerDevice logger)
         {
             try { await entry.Bridge.DisposeAsync(); }
-            catch (Exception e) { Console.Write(e + "\n"); }
+            catch (Exception e) { logger.Error(null, e); }
 
             foreach (var resource in entry.OwnedResources)
             {
@@ -105,7 +109,7 @@ namespace Nothing.Common
             foreach (var key in _connections.Keys)
             {
                 if (_connections.TryRemove(key, out var entry))
-                    await ReleaseAsync(entry);
+                    await ReleaseAsync(entry, logger);
             }
 
             _deathQueue.Writer.TryComplete();

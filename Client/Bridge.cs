@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AVcontrol;
 using NetDriver.AD;
 using Nothing.Common;
+using Nothing.Loger;
 using Nothing.Message;
 
 namespace Nothing.Client
@@ -15,22 +16,22 @@ namespace Nothing.Client
         private readonly string _serverAddress;
         private readonly Socks5Parser _parser;
 
-        public Bridge(Socket tunnelSocket, TcpClient local, string serverAddress, DisconnectLink disconnect)
-            : base(tunnelSocket, disconnect)
+        public Bridge(Socket tunnelSocket, TcpClient local, string serverAddress, DisconnectLink disconnect, LogerDevice logger)
+            : base(tunnelSocket, disconnect, logger)
         {
             _serverAddress = serverAddress;
-            _parser = new Socks5Parser(local, SendTargetAsync);
+            _parser = new Socks5Parser(local, SendTargetAsync, logger);
             AttachEndpoint(_parser);
         }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new ServerSender(socket, Sym.Encrypt, Sym.Decript, disconnect);
+            => new ServerSender(socket, Sym.Encrypt, Sym.Decript, disconnect, logger);
 
         protected override async Task OnInitializeAsync(CancellationToken ct)
         {
             await TunnelSocket.ConnectAsync(
                 new IPEndPoint(IPAddress.Parse(_serverAddress), ProtocolConstants.TunnelPort), ct);
-            Console.Write("создан мост\n");
+            logger.Log(this, "мост создан");
 
             await ExchangeKeysAsync();
 
@@ -63,7 +64,7 @@ namespace Nothing.Client
             Buffer.BlockCopy(ToBinary.LittleEndian<UInt16>((UInt16)target.Port), 0, payload, 0, 2);
             Buffer.BlockCopy(target.Address.GetAddressBytes(), 0, payload, 2, 4);
 
-            Console.Write("отправлен таргет\n");
+            logger.Log(this, "отправлен таргет");
             await Link.SendSingle(Box.Pack(new Box(payload, Box.Type.Target)));
         }
     }

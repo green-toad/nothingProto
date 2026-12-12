@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using NetDriver.AD;
+using Nothing.Loger;
 using Nothing.Message;
 
 namespace Nothing.Common
@@ -23,13 +24,16 @@ namespace Nothing.Common
         private int _started;
         private int _disposed;
 
+        protected readonly LogerDevice logger;
+
         public ChannelReader<byte[]> Output => _output.Reader;
 
-        protected NetLinkBase(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect)
+        protected NetLinkBase(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LogerDevice logger)
         {
             _socket = socket;
             _disconnect = disconnect;
-            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }, encrypt, decrypt); // сюды суюем шифрование и дешифровку, но, позже
+            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }, encrypt, decrypt);
+            this.logger = logger;
         }
 
         public void Start()
@@ -65,7 +69,7 @@ namespace Nothing.Common
                     try
                     {
                         var message = Box.Unpack(cat.body.content);
-                        Console.Write($"сообщение формата {message.type}\n");
+                        logger.Log(this, $"пришло сообщение формата {message.type}");
 
                         switch (message.type)
                         {
@@ -83,7 +87,7 @@ namespace Nothing.Common
                     catch (OperationCanceledException) { throw; }
                     catch (Exception e)
                     {
-                        Console.Write(e + "\n");
+                        logger.Error(this, e);
                         _disconnect(_socket);
                     }
                 }

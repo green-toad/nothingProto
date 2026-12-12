@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Threading.Tasks;
+using Nothing.Loger;
 
 
 
@@ -9,8 +10,9 @@ namespace Nothing
     {
         public static async Task Main(string[] args)
         {
+            Console.Write("enter side [server (s) / client (c)]> ");
             string? choise = Console.ReadLine();
-            if (choise == "s")
+            if (choise == "s" || choise == "server")
             {
                 Console.Write("Запущен сервер\n");
                 var a = new Server.Server();
@@ -19,7 +21,7 @@ namespace Nothing
 
                 await a.DisposeAsync();
             }
-            else
+            else if (choise == "c" || choise == "client")
             {
                 Console.Write("Запущен клиент\n");
 

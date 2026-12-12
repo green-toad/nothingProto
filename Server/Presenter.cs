@@ -25,7 +25,7 @@ namespace Nothing.Server
             var user = await _listener.AcceptAsync(ct);
             try
             {
-                var bridge = new Bridge(user, RequestDisconnect);
+                var bridge = new Bridge(user, RequestDisconnect, logger);
                 return new ConnectionEntry(user, bridge, [user]);
             }
             catch

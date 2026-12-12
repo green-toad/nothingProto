@@ -29,7 +29,7 @@ namespace Nothing.Client
             try
             {
                 tunnel = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-                var bridge = new Bridge(tunnel, local, _target, RequestDisconnect);
+                var bridge = new Bridge(tunnel, local, _target, RequestDisconnect, logger);
                 return new ConnectionEntry(tunnel, bridge, [tunnel, local]);
             }
             catch

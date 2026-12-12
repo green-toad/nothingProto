@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using Nothing.Loger;
 
 namespace Nothing.Common
 {
@@ -19,14 +20,16 @@ namespace Nothing.Common
 
         protected Stream Stream { get; }
         protected CancellationToken Token => _cts.Token;
+        protected readonly LogerDevice logger;
 
         public ChannelReader<byte[]> Output => _output.Reader;
 
         public Task Completion => _readTask;
 
-        protected EndpointBase(Stream stream)
+        protected EndpointBase(Stream stream, LogerDevice logger)
         {
             Stream = stream;
+            this.logger = logger;
         }
 
         protected void StartReading()
@@ -55,7 +58,7 @@ namespace Nothing.Common
             catch (OperationCanceledException) { }
             catch (Exception e)
             {
-                Console.Write($"ошибка чтения: {e.Message}\n");
+                logger.Error(this, e, "ошибка при чтении:");
             }
             finally
             {

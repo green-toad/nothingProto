@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Nothing.Common;
+using Nothing.Loger;
 
 namespace Nothing.Server
 {
@@ -11,19 +12,19 @@ namespace Nothing.Server
     {
         private readonly TcpClient _client;
 
-        private EndpointSender(TcpClient client) : base(client.GetStream())
+        private EndpointSender(TcpClient client, LogerDevice logger) : base(client.GetStream(), logger)
         {
             _client = client;
             StartReading();
         }
 
-        public static async Task<EndpointSender> ConnectAsync(IPEndPoint target, CancellationToken ct)
+        public static async Task<EndpointSender> ConnectAsync(IPEndPoint target, CancellationToken ct, LogerDevice logger)
         {
             var client = new TcpClient();
             try
             {
                 await client.ConnectAsync(target, ct);
-                return new EndpointSender(client);
+                return new EndpointSender(client, logger);
             }
             catch
             {

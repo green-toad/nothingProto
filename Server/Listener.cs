@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using NetDriver.AD;
 using Nothing.Common;
+using Nothing.Loger;
 using Nothing.Message;
 
 namespace Nothing.Server
@@ -20,7 +21,8 @@ namespace Nothing.Server
             Decrypt decrypt,
             Func<byte[], Task> acceptTarget,
             Func<Guid, byte[], Task> stepOne,
-            Func<Guid, byte[], Task> stepTwo) : base(socket, encrypt, decrypt, disconnect)
+            Func<Guid, byte[], Task> stepTwo,
+            LogerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger)
         {
             _acceptTarget = acceptTarget;
             _stepOne = stepOne;
