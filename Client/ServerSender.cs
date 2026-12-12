@@ -10,7 +10,7 @@ namespace Nothing.Client
 {
     internal sealed class ServerSender : NetLinkBase
     {
-        public ServerSender(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LogerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger) { }
+        public ServerSender(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LoggerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger) { }
 
         protected override Task HandleControlAsync(Guid uid, Box message)
         {

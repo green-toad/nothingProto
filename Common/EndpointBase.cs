@@ -20,13 +20,13 @@ namespace Nothing.Common
 
         protected Stream Stream { get; }
         protected CancellationToken Token => _cts.Token;
-        protected readonly LogerDevice logger;
+        protected readonly LoggerDevice logger;
 
         public ChannelReader<byte[]> Output => _output.Reader;
 
         public Task Completion => _readTask;
 
-        protected EndpointBase(Stream stream, LogerDevice logger)
+        protected EndpointBase(Stream stream, LoggerDevice logger)
         {
             Stream = stream;
             this.logger = logger;

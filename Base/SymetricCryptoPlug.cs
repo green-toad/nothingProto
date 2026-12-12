@@ -18,6 +18,6 @@ namespace Nothing.Cryptography
         public void SetReadyToEncrypt() => _isKeySet = true;
 
         public async Task<byte[]> Encrypt(byte[] content) => _isKeySet ? RE5.EncryptData.SafeWithNoising(content, _key, ref _encryptLeftover).result : content;
-        public async Task<byte[]> Decript(byte[] content) => _isKeySet ? RE5.DecryptData.SafeWithDeNoising(content, _key, ref _decryptLeftover, true).result : content;
+        public async Task<byte[]> Decrypt(byte[] content) => _isKeySet ? RE5.DecryptData.SafeWithDeNoising(content, _key, ref _decryptLeftover, true).result : content;
     }
 }

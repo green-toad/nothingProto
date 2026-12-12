@@ -16,7 +16,7 @@ namespace Nothing.Client
         private readonly string _serverAddress;
         private readonly Socks5Parser _parser;
 
-        public Bridge(Socket tunnelSocket, TcpClient local, string serverAddress, DisconnectLink disconnect, LogerDevice logger)
+        public Bridge(Socket tunnelSocket, TcpClient local, string serverAddress, DisconnectLink disconnect, LoggerDevice logger)
             : base(tunnelSocket, disconnect, logger)
         {
             _serverAddress = serverAddress;
@@ -25,7 +25,7 @@ namespace Nothing.Client
         }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new ServerSender(socket, Sym.Encrypt, Sym.Decript, disconnect, logger);
+            => new ServerSender(socket, Sym.Encrypt, Sym.Decrypt, disconnect, logger);
 
         protected override async Task OnInitializeAsync(CancellationToken ct)
         {

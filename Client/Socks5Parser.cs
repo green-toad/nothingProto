@@ -12,7 +12,7 @@ namespace Nothing.Client
     {
         private readonly Func<IPEndPoint, Task> _onTarget;
 
-        public Socks5Parser(TcpClient client, Func<IPEndPoint, Task> onTarget, LogerDevice logger)
+        public Socks5Parser(TcpClient client, Func<IPEndPoint, Task> onTarget, LoggerDevice logger)
             : base(new NetworkStream(client.Client, ownsSocket: false), logger)
         {
             _onTarget = onTarget;

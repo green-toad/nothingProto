@@ -24,11 +24,11 @@ namespace Nothing.Common
         private int _started;
         private int _disposed;
 
-        protected readonly LogerDevice logger;
+        protected readonly LoggerDevice logger;
 
         public ChannelReader<byte[]> Output => _output.Reader;
 
-        protected NetLinkBase(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LogerDevice logger)
+        protected NetLinkBase(Socket socket, Encrypt encrypt, Decrypt decrypt, DisconnectLink disconnect, LoggerDevice logger)
         {
             _socket = socket;
             _disconnect = disconnect;

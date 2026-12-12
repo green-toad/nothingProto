@@ -3,7 +3,7 @@ using System.IO;
 
 namespace Nothing.Loger
 {
-    public class LogerDevice(bool logActive = true, string bytesLogDirectory = null)
+    public class LoggerDevice(bool logActive = true, string bytesLogDirectory = null)
     {
         private readonly bool _logActivate = logActive;
         private readonly string _bytesLogDirectory = bytesLogDirectory
@@ -20,11 +20,6 @@ namespace Nothing.Loger
             if (_logActivate) Console.Write($"[{obj.GetType().FullName}] {message}" + "\n");
         }
 
-        /// <summary>
-        /// Сохраняет «чистые» байты в отдельный файл (отладка raw TCP-стрима).
-        /// Имя файла берётся из <paramref name="fileName"/>; при коллизии
-        /// добавляется числовой суффикс, чтобы каждая запись была отдельным файлом.
-        /// </summary>
         public void LogBytes(object obj, string fileName, byte[] data)
         {
             if (!_logActivate) return;

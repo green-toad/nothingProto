@@ -29,12 +29,12 @@ namespace Nothing.Common
         protected X25519_Device Asym { get; } = new();
         protected SymCryptoDevice Sym { get; } = new();
         protected CancellationToken Token => _cts.Token;
-        protected readonly LogerDevice logger;
+        protected readonly LoggerDevice logger;
 
         protected NetLinkBase Link =>
             _link ?? throw new InvalidOperationException("Link ещё не создан (вызови InitializeAsync).");
 
-        protected BridgeBase(Socket tunnelSocket, DisconnectLink disconnect, LogerDevice logger)
+        protected BridgeBase(Socket tunnelSocket, DisconnectLink disconnect, LoggerDevice logger)
         {
             TunnelSocket = tunnelSocket;
             _disconnect = disconnect;
@@ -47,8 +47,7 @@ namespace Nothing.Common
 
         public async Task InitializeAsync()
         {
-            _initTask = InitializeCoreAsync();
-            await _initTask;
+            await InitializeCoreAsync();
         }
 
         private async Task InitializeCoreAsync()

@@ -22,7 +22,7 @@ namespace Nothing.Server
             Func<byte[], Task> acceptTarget,
             Func<Guid, byte[], Task> stepOne,
             Func<Guid, byte[], Task> stepTwo,
-            LogerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger)
+            LoggerDevice logger) : base(socket, encrypt, decrypt, disconnect, logger)
         {
             _acceptTarget = acceptTarget;
             _stepOne = stepOne;

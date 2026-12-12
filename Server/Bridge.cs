@@ -12,10 +12,10 @@ namespace Nothing.Server
 {
     internal sealed class Bridge : BridgeBase
     {
-        public Bridge(Socket socket, DisconnectLink disconnect, LogerDevice logger) : base(socket, disconnect, logger) { }
+        public Bridge(Socket socket, DisconnectLink disconnect, LoggerDevice logger) : base(socket, disconnect, logger) { }
 
         protected override NetLinkBase CreateLink(Socket socket, DisconnectLink disconnect)
-            => new Listener(socket, disconnect, Sym.Encrypt, Sym.Decript, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep, logger);
+            => new Listener(socket, disconnect, Sym.Encrypt, Sym.Decrypt, AcceptTarget, FirstEncryptInitalizeStep, SecondEncryptInitalizeStep, logger);
 
         protected override Task OnInitializeAsync(CancellationToken ct) => Task.CompletedTask;
 

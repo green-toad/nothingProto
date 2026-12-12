@@ -12,13 +12,13 @@ namespace Nothing.Server
     {
         private readonly TcpClient _client;
 
-        private EndpointSender(TcpClient client, LogerDevice logger) : base(client.GetStream(), logger)
+        private EndpointSender(TcpClient client, LoggerDevice logger) : base(client.GetStream(), logger)
         {
             _client = client;
             StartReading();
         }
 
-        public static async Task<EndpointSender> ConnectAsync(IPEndPoint target, CancellationToken ct, LogerDevice logger)
+        public static async Task<EndpointSender> ConnectAsync(IPEndPoint target, CancellationToken ct, LoggerDevice logger)
         {
             var client = new TcpClient();
             try

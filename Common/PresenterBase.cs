@@ -18,7 +18,7 @@ namespace Nothing.Common
         private Task _killer = Task.CompletedTask;
         private int _disposed;
 
-        protected readonly LogerDevice logger = new(true, "./logs/");
+        protected readonly LoggerDevice logger = new(true, "./logs/");
 
         protected void Start()
         {
@@ -83,7 +83,7 @@ namespace Nothing.Common
             catch (OperationCanceledException) { }
         }
 
-        private static async Task ReleaseAsync(ConnectionEntry entry, LogerDevice logger)
+        private static async Task ReleaseAsync(ConnectionEntry entry, LoggerDevice logger)
         {
             try { await entry.Bridge.DisposeAsync(); }
             catch (Exception e) { logger.Error(null, e); }
