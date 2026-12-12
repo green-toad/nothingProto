@@ -26,7 +26,7 @@ namespace Nothing.Server
 
             UInt16 port = FromBinary.LittleEndian<UInt16>(target.AsSpan(0, 2));
             IPAddress addr = new IPAddress(target.AsSpan(2, 4));
-            logger.Log(this, $"настройка таргета -- {addr} : {port}\n");
+            logger.Log(this, $"настройка таргета -- {addr} : {port}");
 
             var sender = await EndpointSender.ConnectAsync(new IPEndPoint(addr, port), Token, logger);
             try
@@ -38,7 +38,6 @@ namespace Nothing.Server
                 await sender.DisposeAsync();
                 throw;
             }
-            Sym.SetReadyToEncrypt();
             StartPumps();
         }
 
@@ -52,8 +51,11 @@ namespace Nothing.Server
 
         private async Task SecondEncryptInitalizeStep(Guid uid, byte[] secondData)
         {
+            logger.Log(this, "начинаем работу со вторым ключем");
             Sym.ImportKey(Asym.DecryptData(secondData));
+            logger.Log(this, "заканчиваем работу, отправляем подтверждение");
             await Link.Answer(uid, [0, 0]);
+            logger.Log(this, "получили подтверждение, активируем шифрование");
         }
     }
 }

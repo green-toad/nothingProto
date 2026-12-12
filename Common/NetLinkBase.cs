@@ -32,7 +32,7 @@ namespace Nothing.Common
         {
             _socket = socket;
             _disconnect = disconnect;
-            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }, encrypt, decrypt);
+            _networker = new Networker(socket, disconnect, (Cat data) => { _incoming.Writer.TryWrite(data); }, encrypt, decrypt, false);
             this.logger = logger;
         }
 

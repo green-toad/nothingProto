@@ -18,7 +18,7 @@ namespace Nothing.Common
         private Task _killer = Task.CompletedTask;
         private int _disposed;
 
-        protected readonly LoggerDevice logger = new(true, "./logs/");
+        protected readonly LoggerDevice logger = new(false, "./logs/");
 
         protected void Start()
         {

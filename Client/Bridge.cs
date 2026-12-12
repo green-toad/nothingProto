@@ -36,7 +36,7 @@ namespace Nothing.Client
             await ExchangeKeysAsync();
 
             await _parser.InitializeAsync(ct);
-            Sym.SetReadyToEncrypt();
+
             StartPumps();
         }
 
