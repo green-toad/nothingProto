@@ -75,7 +75,7 @@ namespace Nothing.Common
                 {
                     if (_connections.TryRemove(key, out var entry))
                     {
-                        logger.Log(this, "соединение разорвано");
+                        logger.Log(this, "соединение разорвано\n\n");
                         await ReleaseAsync(entry, logger);
                     }
                 }

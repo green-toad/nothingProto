@@ -44,7 +44,9 @@ namespace Nothing.Server
 
         private async Task FirstEncryptInitalizeStep(Guid uid, byte[] message)
         {
+            logger.Log(this, "пытаемся обработать пришедший первый ключь");
             Asym.ComputeSharedSecret(message);
+            logger.Log(this, "обработали первый ключь, отвечаем");
             await Link.Answer(uid, Asym.GetPublicKey());
         }
 
