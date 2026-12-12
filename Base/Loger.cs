@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+
+namespace Nothing.Loger
+{
+    internal class LogerDevice(bool logActive = true, string bytesLogDirectory = null)
+    {
+        private readonly bool _logActivate = logActive;
+        private readonly string _bytesLogDirectory = bytesLogDirectory
+            ?? Path.Combine(AppContext.BaseDirectory, "logs", "bytes");
+
+        public void Error(Object obj, Exception ex)
+        {
+            Console.Write($"[{obj.GetType().FullName}]\n\n==> {ex} <==" + "\n");
+        }
+
+        public void Log(object obj, string message)
+        {
+            if (_logActivate) Console.Write($"[{obj.GetType().FullName}] {message}" + "\n");
+        }
+
+        /// <summary>
+        /// Сохраняет «чистые» байты в отдельный файл (отладка raw TCP-стрима).
+        /// Имя файла берётся из <paramref name="fileName"/>; при коллизии
+        /// добавляется числовой суффикс, чтобы каждая запись была отдельным файлом.
+        /// </summary>
+        public void LogBytes(object obj, string fileName, byte[] data)
+        {
+            if (!_logActivate) return;
+            if (data is null) return;
+
+            try
+            {
+                Directory.CreateDirectory(_bytesLogDirectory);
+
+                var safeName = Path.GetFileName(string.IsNullOrWhiteSpace(fileName)
+                    ? $"bytes_{DateTime.Now:yyyyMMdd_HHmmss_fff}.bin"
+                    : fileName);
+
+                var path = Path.Combine(_bytesLogDirectory, safeName);
+                if (File.Exists(path))
+                {
+                    var baseName = Path.GetFileNameWithoutExtension(safeName);
+                    var ext      = Path.GetExtension(safeName);
+                    var i = 1;
+                    do
+                    {
+                        path = Path.Combine(_bytesLogDirectory, $"{baseName}_{i}{ext}");
+                        i++;
+                    } while (File.Exists(path));
+                }
+
+                File.WriteAllBytes(path, data);
+                Console.Write($"[{obj.GetType().FullName}] bytes({data.Length}) -> {path}\n");
+            }
+            catch (Exception ex)
+            {
+                Error(obj, ex);
+            }
+        }
+    }
+}
