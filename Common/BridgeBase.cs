@@ -54,8 +54,8 @@ namespace Nothing.Common
         {
             var link = CreateLink(TunnelSocket, _disconnect);
             _link = link;
-            link.Start();
             await OnInitializeAsync(_cts.Token);
+            link.Start();
         }
 
         protected void AttachEndpoint(EndpointBase endpoint)
